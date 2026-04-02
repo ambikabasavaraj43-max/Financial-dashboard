@@ -1,0 +1,149 @@
+import React, { useState, createContext, useContext } from "react";
+
+// Contexts
+const RoleContext = createContext();
+const TransactionContext = createContext();
+
+export default function App() {
+  // Role state
+  const [role, setRole] = useState("viewer");
+
+  // Transactions state
+  const [transactions, setTransactions] = useState([
+    { id: 1, name: "Groceries", amount: 200, category: "Food", date: "2026-04-01" },
+    { id: 2, name: "Movie", amount: 150, category: "Entertainment", date: "2026-04-02" },
+  ]);
+
+  // Add transaction
+  const addTransaction = (tx) => setTransactions([...transactions, { id: Date.now(), ...tx }]);
+  const deleteTransaction = (id) => setTransactions(transactions.filter((tx) => tx.id !== id));
+
+  // Add Transaction Form state
+  const [tx, setTx] = useState({ name: "", amount: "", category: "", date: "" });
+
+  // Insights calculations
+  const totalByCategory = transactions.reduce((acc, t) => {
+    acc[t.category] = (acc[t.category] || 0) + t.amount;
+    return acc;
+  }, {});
+  const highestCategory = Object.entries(totalByCategory).sort((a, b) => b[1] - a[1])[0] || ["-", 0];
+
+  // Basic container style
+  const containerStyle = { maxWidth: 600, margin: "auto", padding: 10, fontFamily: "Arial, sans-serif" };
+  const tableStyle = { width: "100%", borderCollapse: "collapse", marginTop: 10 };
+  const thTdStyle = { border: "1px solid #ccc", padding: 5, textAlign: "left" };
+  const thStyle = { ...thTdStyle, backgroundColor: "#eee" };
+  const inputStyle = { padding: 5, margin: "2px 0", width: "100%", boxSizing: "border-box" };
+  const buttonStyle = { padding: 5, marginTop: 5, cursor: "pointer" };
+
+  return (
+    <RoleContext.Provider value={{ role, setRole }}>
+      <TransactionContext.Provider value={{ transactions, addTransaction, deleteTransaction }}>
+        <div style={containerStyle}>
+          <h1 style={{ textAlign: "center" }}>Financial Dashboard</h1>
+
+          {/* Role Switcher */}
+          <div style={{ marginBottom: 10 }}>
+            <label style={{ fontWeight: "bold", marginRight: 5 }}>Select Role:</label>
+            <select value={role} onChange={(e) => setRole(e.target.value)} style={inputStyle}>
+              <option value="viewer">Viewer</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+
+          {/* Add Transaction (Admin Only) */}
+          {role === "admin" && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!tx.name || !tx.amount || !tx.category || !tx.date) return;
+                addTransaction({ ...tx, amount: Number(tx.amount) });
+                setTx({ name: "", amount: "", category: "", date: "" });
+              }}
+              style={{ marginBottom: 10 }}
+            >
+              <input
+                placeholder="Name"
+                value={tx.name}
+                onChange={(e) => setTx({ ...tx, name: e.target.value })}
+                style={inputStyle}
+              />
+              <input
+                placeholder="Amount"
+                type="number"
+                value={tx.amount}
+                onChange={(e) => setTx({ ...tx, amount: e.target.value })}
+                style={inputStyle}
+              />
+              <input
+                placeholder="Category"
+                value={tx.category}
+                onChange={(e) => setTx({ ...tx, category: e.target.value })}
+                style={inputStyle}
+              />
+              <input
+                placeholder="Date"
+                type="date"
+                value={tx.date}
+                onChange={(e) => setTx({ ...tx, date: e.target.value })}
+                style={inputStyle}
+              />
+              <button type="submit" style={{ ...buttonStyle, backgroundColor: "green", color: "white" }}>
+                Add Transaction
+              </button>
+            </form>
+          )}
+
+          {/* Transaction List */}
+          {transactions.length === 0 ? (
+            <p>No transactions yet.</p>
+          ) : (
+            <table style={tableStyle}>
+              <thead>
+                <tr>
+                  <th style={thStyle}>Name</th>
+                  <th style={thStyle}>Amount</th>
+                  <th style={thStyle}>Category</th>
+                  <th style={thStyle}>Date</th>
+                  {role === "admin" && <th style={thStyle}>Actions</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {transactions.map((t) => (
+                  <tr key={t.id}>
+                    <td style={thTdStyle}>{t.name}</td>
+                    <td style={thTdStyle}>₹{t.amount}</td>
+                    <td style={thTdStyle}>{t.category}</td>
+                    <td style={thTdStyle}>{t.date}</td>
+                    {role === "admin" && (
+                      <td style={thTdStyle}>
+                        <button
+                          style={{ ...buttonStyle, backgroundColor: "red", color: "white" }}
+                          onClick={() => deleteTransaction(t.id)}
+                        >
+                          Delete
+                        </button>
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+
+          {/* Insights */}
+          {transactions.length > 0 && (
+            <div style={{ marginTop: 10, padding: 10, backgroundColor: "#f0f0f0" }}>
+              <h3 style={{ fontWeight: "bold", marginBottom: 5 }}>Insights</h3>
+              <p>
+                Highest Spending Category: <strong>{highestCategory[0]}</strong> (₹{highestCategory[1]})
+              </p>
+              <p>Total Transactions: {transactions.length}</p>
+              <p>Total Amount Spent: ₹{transactions.reduce((a, t) => a + t.amount, 0)}</p>
+            </div>
+          )}
+        </div>
+      </TransactionContext.Provider>
+    </RoleContext.Provider>
+  );
+}
